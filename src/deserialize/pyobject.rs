@@ -25,7 +25,15 @@ pub(crate) fn get_unicode_key(key_str: &str) -> PyStrRef {
                         ))
                     },
                 );
-            entry.get()
+            if entry.matches(key_str) {
+                entry.get()
+            } else {
+                // The slot holds a different key with the same 64-bit hash.
+                // Reusing it would substitute one key for another, so build
+                // this key uncached and leave the incumbent entry in place.
+                cold_path!();
+                PyStrRef::from_str_with_hash(key_str)
+            }
         }
     }
 }

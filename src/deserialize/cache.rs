@@ -17,6 +17,18 @@ impl CachedKey {
     pub const fn new(ptr: PyStrRef) -> CachedKey {
         CachedKey { ptr: ptr }
     }
+
+    /// Whether the contents of this cached key are `key_str`.
+    ///
+    /// `KeyMap` is indexed by a 64-bit hash of the key, so a lookup hit proves
+    /// only that the hashes are equal. XXH3 is not collision resistant, and
+    /// collisions against a chosen key are cheap to construct, so the contents
+    /// must be compared before a cached key is reused in place of `key_str`.
+    #[inline(always)]
+    pub fn matches(&self, key_str: &str) -> bool {
+        self.ptr.as_str() == Some(key_str)
+    }
+
     pub fn get(&mut self) -> PyStrRef {
         let ptr = self.ptr.as_ptr();
         unsafe {
